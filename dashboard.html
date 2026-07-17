@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Панель управління — Система управління бюджетом університету</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<style>
+  :root{
+    --navy:#142A63;
+    --blue:#1F3C88;
+    --gold:#D9A441;
+    --white:#FFFFFF;
+    --bg:#F5F7FA;
+    --ink:#1B1F2A;
+    --muted:#6B7280;
+    --success:#2E7D5B;
+    --danger:#C0392B;
+    --warning:#C98A1B;
+    --border:#E3E7EF;
+    --sidebar-w:264px;
+  }
+  *{font-family:'Golos Text','Segoe UI',sans-serif;}
+  body{ margin:0; background:var(--bg); color:var(--ink); }
+
+  /* ===== Sidebar ===== */
+  .sidebar{
+    position:fixed; top:0; left:0; bottom:0; width:var(--sidebar-w);
+    background:linear-gradient(180deg, var(--navy) 0%, #0F1F4A 100%);
+    color:#fff; z-index:1030; display:flex; flex-direction:column;
+    transition:transform .25s ease;
+  }
+  .sidebar-brand{
+    display:flex; align-items:center; gap:12px;
+    padding:22px 20px; border-bottom:1px solid rgba(255,255,255,0.08);
+  }
+  .sidebar-brand svg{ width:38px; height:44px; flex-shrink:0; }
+  .sidebar-brand .name{ font-size:0.82rem; font-weight:700; line-height:1.25; }
+  .sidebar-brand .tag{ font-size:0.68rem; color:var(--gold); font-weight:600; letter-spacing:0.03em; }
+  .sidebar-nav{ padding:18px 12px; flex:1; overflow-y:auto; }
+  .sidebar-section-label{
+    font-size:0.68rem; text-transform:uppercase; letter-spacing:0.08em;
+    color:rgba(255,255,255,0.38); font-weight:700; padding:14px 12px 6px;
+  }
+  .sidebar-nav a{
+    display:flex; align-items:center; gap:12px;
+    color:rgba(255,255,255,0.72); text-decoration:none;
+    padding:11px 14px; border-radius:10px; font-size:0.9rem; font-weight:500;
+    margin-bottom:3px; position:relative; transition:all .15s ease;
+  }
+  .sidebar-nav a i{ width:18px; text-align:center; font-size:0.95rem; }
+  .sidebar-nav a:hover{ background:rgba(255,255,255,0.07); color:#fff; }
+  .sidebar-nav a.active{ background:rgba(217,164,65,0.16); color:#fff; font-weight:700; }
+  .sidebar-nav a.active::before{
+    content:''; position:absolute; left:-12px; top:8px; bottom:8px; width:4px;
+    background:var(--gold); border-radius:0 4px 4px 0;
+  }
+  .sidebar-footer{
+    padding:16px 20px; border-top:1px solid rgba(255,255,255,0.08);
+    font-size:0.78rem; color:rgba(255,255,255,0.5);
+  }
+
+  /* ===== Main ===== */
+  .main{ margin-left:var(--sidebar-w); min-height:100vh; display:flex; flex-direction:column; }
+  .topbar{
+    background:#fff; border-bottom:1px solid var(--border);
+    padding:14px 28px; display:flex; align-items:center; justify-content:space-between;
+    position:sticky; top:0; z-index:1020;
+  }
+  .topbar h5{ font-weight:800; margin:0; color:var(--navy); font-size:1.1rem; }
+  .topbar .breadcrumb-sub{ font-size:0.78rem; color:var(--muted); margin:0; }
+  .topbar-actions{ display:flex; align-items:center; gap:18px; }
+  .icon-btn{
+    width:40px; height:40px; border-radius:50%; background:var(--bg); border:none;
+    display:flex; align-items:center; justify-content:center; color:var(--blue);
+    position:relative; cursor:pointer;
+  }
+  .icon-btn .dot{
+    position:absolute; top:8px; right:9px; width:8px; height:8px; border-radius:50%;
+    background:var(--danger); border:2px solid #fff;
+  }
+  .menu-toggle{ display:none; background:none; border:none; font-size:1.25rem; color:var(--navy); }
+  .user-chip{ display:flex; align-items:center; gap:10px; cursor:pointer; }
+  .user-avatar{
+    width:38px; height:38px; border-radius:50%; background:var(--blue); color:#fff;
+    display:flex; align-items:center; justify-content:center; font-weight:700; font-size:0.85rem;
+  }
+  .user-chip .u-name{ font-size:0.85rem; font-weight:700; color:var(--ink); }
+  .user-chip .u-role{ font-size:0.72rem; color:var(--muted); }
+
+  .content{ padding:26px 28px 40px; flex:1; }
+
+  /* ===== KPI Cards ===== */
+  .kpi-card{
+    background:#fff; border-radius:16px; padding:22px; border:1px solid var(--border);
+    box-shadow:0 6px 18px rgba(20,42,99,0.05); height:100%;
+    transition:transform .18s ease, box-shadow .18s ease;
+  }
+  .kpi-card:hover{ transform:translateY(-3px); box-shadow:0 14px 28px rgba(20,42,99,0.1); }
+  .kpi-top{ display:flex; align-items:flex-start; justify-content:space-between; margin-bottom:14px; }
+  .kpi-icon{
+    width:46px; height:46px; border-radius:12px; display:flex; align-items:center; justify-content:center;
+    font-size:1.15rem; color:#fff;
+  }
+  .kpi-label{ font-size:0.82rem; color:var(--muted); font-weight:600; margin-bottom:6px; }
+  .kpi-value{ font-size:1.55rem; font-weight:800; color:var(--navy); letter-spacing:-0.01em; }
+  .kpi-trend{ font-size:0.78rem; font-weight:700; margin-top:8px; }
+  .kpi-trend.up{ color:var(--success); }
+  .kpi-trend.down{ color:var(--danger); }
+
+  /* ===== Panels ===== */
+  .panel{
+    background:#fff; border-radius:16px; border:1px solid var(--border);
+    box-shadow:0 6px 18px rgba(20,42,99,0.05); padding:22px; height:100%;
+  }
+  .panel-header{ display:flex; align-items:center; justify-content:space-between; margin-bottom:18px; }
+  .panel-header h6{ font-weight:800; color:var(--navy); margin:0; font-size:0.98rem; }
+  .panel-link{ font-size:0.8rem; color:var(--blue); font-weight:700; text-decoration:none; }
+  .panel-link:hover{ color:var(--gold); }
+
+  .activity-row{ display:flex; align-items:center; gap:14px; padding:11px 0; border-bottom:1px solid var(--border); }
+  .activity-row:last-child{ border-bottom:none; padding-bottom:0; }
+  .activity-icon{
+    width:38px; height:38px; border-radius:10px; display:flex; align-items:center; justify-content:center;
+    background:var(--bg); color:var(--blue); flex-shrink:0; font-size:0.9rem;
+  }
+  .activity-title{ font-size:0.86rem; font-weight:700; color:var(--ink); }
+  .activity-sub{ font-size:0.76rem; color:var(--muted); }
+  .activity-amount{ font-weight:800; font-size:0.88rem; color:var(--navy); white-space:nowrap; }
+
+  .project-mini{ padding:12px 0; border-bottom:1px solid var(--border); }
+  .project-mini:last-child{ border-bottom:none; padding-bottom:0; }
+  .project-mini-top{ display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; }
+  .project-mini-name{ font-size:0.85rem; font-weight:700; color:var(--ink); }
+  .project-mini-fac{ font-size:0.74rem; color:var(--muted); }
+  .progress{ height:7px; border-radius:6px; background:var(--bg); }
+  .progress-bar{ border-radius:6px; }
+
+  .badge-status{ font-size:0.7rem; font-weight:700; padding:5px 10px; border-radius:20px; }
+  .badge-active{ background:#E6F3EC; color:var(--success); }
+  .badge-warning{ background:#FCF1DD; color:var(--warning); }
+  .badge-done{ background:#E7ECF7; color:var(--blue); }
+
+  .notif-item{ display:flex; gap:12px; padding:12px 0; border-bottom:1px solid var(--border); }
+  .notif-item:last-child{ border-bottom:none; }
+  .notif-dot{ width:9px; height:9px; border-radius:50%; margin-top:6px; flex-shrink:0; }
+
+  @media (max-width: 991px){
+    .sidebar{ transform:translateX(-100%); }
+    .sidebar.show{ transform:translateX(0); }
+    .main{ margin-left:0; }
+    .menu-toggle{ display:block; }
+  }
+</style>
+</head>
+<body>
+
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-brand">
+    <svg viewBox="0 0 100 120" xmlns="http://www.w3.org/2000/svg">
+      <path d="M50 2 L96 18 V56 C96 88 76 108 50 118 C24 108 4 88 4 56 V18 Z" fill="#1F3C88" stroke="#D9A441" stroke-width="3"/>
+      <text x="50" y="56" text-anchor="middle" font-family="Golos Text, sans-serif" font-weight="800" font-size="26" fill="#FFFFFF">ХНУ</text>
+      <text x="50" y="76" text-anchor="middle" font-family="Golos Text, sans-serif" font-weight="600" font-size="10" fill="#D9A441">1804</text>
+    </svg>
+    <div>
+      <div class="name">Каразінський університет</div>
+      <div class="tag">ФІНАНСОВИЙ ДЕПАРТАМЕНТ</div>
+    </div>
+  </div>
+
+  <nav class="sidebar-nav">
+    <div class="sidebar-section-label">Огляд</div>
+    <a href="dashboard.html" class="active"><i class="fa-solid fa-gauge-high"></i>Панель управління</a>
+
+    <div class="sidebar-section-label">Фінанси</div>
+    <a href="projects.html"><i class="fa-solid fa-diagram-project"></i>Проєкти та бюджети</a>
+    <a href="projects.html#expenses"><i class="fa-solid fa-file-invoice-dollar"></i>Видатки</a>
+    <a href="reports.html"><i class="fa-solid fa-chart-pie"></i>Звіти та аналітика</a>
+
+    <div class="sidebar-section-label">Система</div>
+    <a href="#"><i class="fa-solid fa-building-columns"></i>Факультети</a>
+    <a href="#"><i class="fa-solid fa-gear"></i>Налаштування</a>
+    <a href="index.html"><i class="fa-solid fa-right-from-bracket"></i>Вийти</a>
+  </nav>
+
+  <div class="sidebar-footer">
+    <i class="fa-regular fa-clock me-1"></i> Оновлено: 17.07.2026, 09:14
+  </div>
+</aside>
+
+<div class="main">
+  <div class="topbar">
+    <div class="d-flex align-items-center gap-3">
+      <button class="menu-toggle" onclick="document.getElementById('sidebar').classList.toggle('show')"><i class="fa-solid fa-bars"></i></button>
+      <div>
+        <h5>Панель управління</h5>
+        <p class="breadcrumb-sub">Головна / Огляд бюджету 2026 року</p>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <button class="icon-btn"><i class="fa-regular fa-bell"></i><span class="dot"></span></button>
+      <button class="icon-btn"><i class="fa-regular fa-envelope"></i></button>
+      <div class="user-chip dropdown">
+        <div class="user-avatar">ОМ</div>
+        <div class="d-none d-md-block">
+          <div class="u-name">Ольга Мельник</div>
+          <div class="u-role">Начальник фін. відділу</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- KPI Cards -->
+    <div class="row g-3 mb-4">
+      <div class="col-6 col-lg-3">
+        <div class="kpi-card">
+          <div class="kpi-top">
+            <div class="kpi-icon" style="background:var(--blue);"><i class="fa-solid fa-sack-dollar"></i></div>
+          </div>
+          <div class="kpi-label">Загальний бюджет</div>
+          <div class="kpi-value">₴18 450 000</div>
+          <div class="kpi-trend up"><i class="fa-solid fa-arrow-up"></i> +4,2% до 2025 р.</div>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3">
+        <div class="kpi-card">
+          <div class="kpi-top">
+            <div class="kpi-icon" style="background:var(--warning);"><i class="fa-solid fa-receipt"></i></div>
+          </div>
+          <div class="kpi-label">Використано</div>
+          <div class="kpi-value">₴11 920 000</div>
+          <div class="kpi-trend down"><i class="fa-solid fa-chart-line"></i> 64,6% бюджету</div>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3">
+        <div class="kpi-card">
+          <div class="kpi-top">
+            <div class="kpi-icon" style="background:var(--success);"><i class="fa-solid fa-vault"></i></div>
+          </div>
+          <div class="kpi-label">Залишок коштів</div>
+          <div class="kpi-value">₴6 530 000</div>
+          <div class="kpi-trend up"><i class="fa-solid fa-check"></i> В межах плану</div>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3">
+        <div class="kpi-card">
+          <div class="kpi-top">
+            <div class="kpi-icon" style="background:var(--gold);"><i class="fa-solid fa-diagram-project"></i></div>
+          </div>
+          <div class="kpi-label">Активні проєкти</div>
+          <div class="kpi-value">24</div>
+          <div class="kpi-trend up"><i class="fa-solid fa-arrow-up"></i> +3 за квартал</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Charts -->
+    <div class="row g-3 mb-4">
+      <div class="col-lg-7">
+        <div class="panel">
+          <div class="panel-header">
+            <h6><i class="fa-solid fa-chart-line me-2" style="color:var(--gold);"></i>Динаміка видатків за 2026 рік</h6>
+            <a href="reports.html" class="panel-link">Детальніше <i class="fa-solid fa-arrow-right"></i></a>
+          </div>
+          <canvas id="lineChart" height="120"></canvas>
+        </div>
+      </div>
+      <div class="col-lg-5">
+        <div class="panel">
+          <div class="panel-header">
+            <h6><i class="fa-solid fa-chart-pie me-2" style="color:var(--gold);"></i>Розподіл видатків за категоріями</h6>
+          </div>
+          <canvas id="pieChart" height="200"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- Recent activity -->
+    <div class="row g-3">
+      <div class="col-lg-4">
+        <div class="panel">
+          <div class="panel-header">
+            <h6><i class="fa-solid fa-clock-rotate-left me-2" style="color:var(--gold);"></i>Останні видатки</h6>
+            <a href="projects.html#expenses" class="panel-link">Усі</a>
+          </div>
+
+          <div class="activity-row">
+            <div class="activity-icon"><i class="fa-solid fa-laptop"></i></div>
+            <div class="flex-grow-1">
+              <div class="activity-title">Обладнання</div>
+              <div class="activity-sub">Модернізація комп'ютерних лабораторій</div>
+            </div>
+            <div class="activity-amount">₴412 000</div>
+          </div>
+          <div class="activity-row">
+            <div class="activity-icon"><i class="fa-solid fa-bolt"></i></div>
+            <div class="flex-grow-1">
+              <div class="activity-title">Комунальні послуги</div>
+              <div class="activity-sub">Енергоефективність навчальних корпусів</div>
+            </div>
+            <div class="activity-amount">₴186 500</div>
+          </div>
+          <div class="activity-row">
+            <div class="activity-icon"><i class="fa-solid fa-graduation-cap"></i></div>
+            <div class="flex-grow-1">
+              <div class="activity-title">Стипендії</div>
+              <div class="activity-sub">Стипендіальний фонд</div>
+            </div>
+            <div class="activity-amount">₴980 000</div>
+          </div>
+          <div class="activity-row">
+            <div class="activity-icon"><i class="fa-solid fa-server"></i></div>
+            <div class="flex-grow-1">
+              <div class="activity-title">IT-інфраструктура</div>
+              <div class="activity-sub">Закупівля серверного обладнання</div>
+            </div>
+            <div class="activity-amount">₴525 000</div>
+          </div>
+          <div class="activity-row">
+            <div class="activity-icon"><i class="fa-solid fa-flask"></i></div>
+            <div class="flex-grow-1">
+              <div class="activity-title">Наукові дослідження</div>
+              <div class="activity-sub">Наукові гранти</div>
+            </div>
+            <div class="activity-amount">₴310 000</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-4">
+        <div class="panel">
+          <div class="panel-header">
+            <h6><i class="fa-solid fa-list-check me-2" style="color:var(--gold);"></i>Активні проєкти</h6>
+            <a href="projects.html" class="panel-link">Усі</a>
+          </div>
+
+          <div class="project-mini">
+            <div class="project-mini-top">
+              <div>
+                <div class="project-mini-name">Модернізація комп'ютерних лабораторій</div>
+                <div class="project-mini-fac">Факультет математики і інформатики</div>
+              </div>
+              <span class="badge-status badge-active">Активний</span>
+            </div>
+            <div class="progress"><div class="progress-bar" style="width:68%; background:var(--blue);"></div></div>
+          </div>
+
+          <div class="project-mini">
+            <div class="project-mini-top">
+              <div>
+                <div class="project-mini-name">Оснащення лабораторій ШІ</div>
+                <div class="project-mini-fac">ННІ комп'ютерних наук та ШІ</div>
+              </div>
+              <span class="badge-status badge-warning">Під ризиком</span>
+            </div>
+            <div class="progress"><div class="progress-bar" style="width:41%; background:var(--warning);"></div></div>
+          </div>
+
+          <div class="project-mini">
+            <div class="project-mini-top">
+              <div>
+                <div class="project-mini-name">Розвиток цифрової бібліотеки</div>
+                <div class="project-mini-fac">Філологічний факультет</div>
+              </div>
+              <span class="badge-status badge-active">Активний</span>
+            </div>
+            <div class="progress"><div class="progress-bar" style="width:82%; background:var(--blue);"></div></div>
+          </div>
+
+          <div class="project-mini">
+            <div class="project-mini-top">
+              <div>
+                <div class="project-mini-name">Ремонт навчальних аудиторій</div>
+                <div class="project-mini-fac">Історичний факультет</div>
+              </div>
+              <span class="badge-status badge-done">Завершено</span>
+            </div>
+            <div class="progress"><div class="progress-bar" style="width:100%; background:var(--success);"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-4">
+        <div class="panel">
+          <div class="panel-header">
+            <h6><i class="fa-regular fa-bell me-2" style="color:var(--gold);"></i>Сповіщення</h6>
+            <a href="#" class="panel-link">Позначити всі</a>
+          </div>
+
+          <div class="notif-item">
+            <div class="notif-dot" style="background:var(--danger);"></div>
+            <div>
+              <div class="activity-title" style="font-size:0.84rem;">Перевищення ліміту видатків</div>
+              <div class="activity-sub">Проєкт «Оснащення лабораторій ШІ» наближається до межі бюджету</div>
+            </div>
+          </div>
+          <div class="notif-item">
+            <div class="notif-dot" style="background:var(--warning);"></div>
+            <div>
+              <div class="activity-title" style="font-size:0.84rem;">Очікує затвердження</div>
+              <div class="activity-sub">Заявка на закупівлю ліцензійного ПЗ від Юридичного факультету</div>
+            </div>
+          </div>
+          <div class="notif-item">
+            <div class="notif-dot" style="background:var(--success);"></div>
+            <div>
+              <div class="activity-title" style="font-size:0.84rem;">Проєкт завершено</div>
+              <div class="activity-sub">«Ремонт навчальних аудиторій» успішно закрито в межах бюджету</div>
+            </div>
+          </div>
+          <div class="notif-item">
+            <div class="notif-dot" style="background:var(--blue);"></div>
+            <div>
+              <div class="activity-title" style="font-size:0.84rem;">Новий грант надійшов</div>
+              <div class="activity-sub">Міжнародна програма поповнила фонд наукових грантів</div>
+            </div>
+          </div>
+          <div class="notif-item">
+            <div class="notif-dot" style="background:var(--blue);"></div>
+            <div>
+              <div class="activity-title" style="font-size:0.84rem;">Оновлення звіту</div>
+              <div class="activity-sub">Квартальний фінансовий звіт готовий до перегляду</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  const lineCtx = document.getElementById('lineChart');
+  new Chart(lineCtx, {
+    type: 'line',
+    data: {
+      labels: ['Січ','Лют','Бер','Кві','Тра','Чер','Лип','Сер','Вер','Жов','Лис','Гру'],
+      datasets: [
+        {
+          label: 'Заплановано',
+          data: [1350000,1400000,1420000,1500000,1480000,1550000,1600000,1580000,1620000,1650000,1700000,1600000],
+          borderColor: '#D9A441',
+          backgroundColor: 'rgba(217,164,65,0.08)',
+          borderDash: [6,4],
+          tension: 0.35,
+          pointRadius: 3,
+          fill: false
+        },
+        {
+          label: 'Фактичні видатки',
+          data: [1180000,1260000,1310000,1390000,1020000,1470000,1520000,1080000,1180000,1140000,760000,490000],
+          borderColor: '#1F3C88',
+          backgroundColor: 'rgba(31,60,136,0.12)',
+          tension: 0.35,
+          pointRadius: 3,
+          fill: true
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { family: 'Golos Text' } } } },
+      scales: {
+        y: { ticks: { callback: v => '₴' + (v/1000000).toFixed(1) + 'М' }, grid: { color: '#EEF1F6' } },
+        x: { grid: { display: false } }
+      }
+    }
+  });
+
+  const pieCtx = document.getElementById('pieChart');
+  new Chart(pieCtx, {
+    type: 'doughnut',
+    data: {
+      labels: ['Заробітна плата','Обладнання','Стипендії','Комунальні послуги','IT-інфраструктура','Наукові дослідження','Інше'],
+      datasets: [{
+        data: [4200000,2350000,1980000,1540000,1120000,860000,870000],
+        backgroundColor: ['#1F3C88','#D9A441','#2E7D5B','#C98A1B','#5A76B4','#8C6FC7','#B7BEC9'],
+        borderWidth: 2,
+        borderColor:'#fff'
+      }]
+    },
+    options: {
+      responsive: true,
+      cutout: '62%',
+      plugins: { legend: { position: 'bottom', labels: { boxWidth: 11, font: { size: 11, family: 'Golos Text' } } } }
+    }
+  });
+</script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

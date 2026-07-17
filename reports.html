@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Звіти та аналітика — Система управління бюджетом університету</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<style>
+  :root{
+    --navy:#142A63; --blue:#1F3C88; --gold:#D9A441; --white:#FFFFFF;
+    --bg:#F5F7FA; --ink:#1B1F2A; --muted:#6B7280;
+    --success:#2E7D5B; --danger:#C0392B; --warning:#C98A1B; --border:#E3E7EF;
+    --sidebar-w:264px;
+  }
+  *{font-family:'Golos Text','Segoe UI',sans-serif;}
+  body{ margin:0; background:var(--bg); color:var(--ink); }
+
+  .sidebar{
+    position:fixed; top:0; left:0; bottom:0; width:var(--sidebar-w);
+    background:linear-gradient(180deg, var(--navy) 0%, #0F1F4A 100%);
+    color:#fff; z-index:1030; display:flex; flex-direction:column; transition:transform .25s ease;
+  }
+  .sidebar-brand{ display:flex; align-items:center; gap:12px; padding:22px 20px; border-bottom:1px solid rgba(255,255,255,0.08); }
+  .sidebar-brand svg{ width:38px; height:44px; flex-shrink:0; }
+  .sidebar-brand .name{ font-size:0.82rem; font-weight:700; line-height:1.25; }
+  .sidebar-brand .tag{ font-size:0.68rem; color:var(--gold); font-weight:600; letter-spacing:0.03em; }
+  .sidebar-nav{ padding:18px 12px; flex:1; overflow-y:auto; }
+  .sidebar-section-label{ font-size:0.68rem; text-transform:uppercase; letter-spacing:0.08em; color:rgba(255,255,255,0.38); font-weight:700; padding:14px 12px 6px; }
+  .sidebar-nav a{ display:flex; align-items:center; gap:12px; color:rgba(255,255,255,0.72); text-decoration:none; padding:11px 14px; border-radius:10px; font-size:0.9rem; font-weight:500; margin-bottom:3px; position:relative; transition:all .15s ease; }
+  .sidebar-nav a i{ width:18px; text-align:center; font-size:0.95rem; }
+  .sidebar-nav a:hover{ background:rgba(255,255,255,0.07); color:#fff; }
+  .sidebar-nav a.active{ background:rgba(217,164,65,0.16); color:#fff; font-weight:700; }
+  .sidebar-nav a.active::before{ content:''; position:absolute; left:-12px; top:8px; bottom:8px; width:4px; background:var(--gold); border-radius:0 4px 4px 0; }
+  .sidebar-footer{ padding:16px 20px; border-top:1px solid rgba(255,255,255,0.08); font-size:0.78rem; color:rgba(255,255,255,0.5); }
+
+  .main{ margin-left:var(--sidebar-w); min-height:100vh; display:flex; flex-direction:column; }
+  .topbar{ background:#fff; border-bottom:1px solid var(--border); padding:14px 28px; display:flex; align-items:center; justify-content:space-between; position:sticky; top:0; z-index:1020; }
+  .topbar h5{ font-weight:800; margin:0; color:var(--navy); font-size:1.1rem; }
+  .topbar .breadcrumb-sub{ font-size:0.78rem; color:var(--muted); margin:0; }
+  .topbar-actions{ display:flex; align-items:center; gap:18px; }
+  .icon-btn{ width:40px; height:40px; border-radius:50%; background:var(--bg); border:none; display:flex; align-items:center; justify-content:center; color:var(--blue); position:relative; cursor:pointer; }
+  .icon-btn .dot{ position:absolute; top:8px; right:9px; width:8px; height:8px; border-radius:50%; background:var(--danger); border:2px solid #fff; }
+  .menu-toggle{ display:none; background:none; border:none; font-size:1.25rem; color:var(--navy); }
+  .user-chip{ display:flex; align-items:center; gap:10px; cursor:pointer; }
+  .user-avatar{ width:38px; height:38px; border-radius:50%; background:var(--blue); color:#fff; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:0.85rem; }
+  .user-chip .u-name{ font-size:0.85rem; font-weight:700; color:var(--ink); }
+  .user-chip .u-role{ font-size:0.72rem; color:var(--muted); }
+
+  .content{ padding:26px 28px 40px; flex:1; }
+
+  .kpi-card{ background:#fff; border-radius:16px; padding:20px; border:1px solid var(--border); box-shadow:0 6px 18px rgba(20,42,99,0.05); height:100%; }
+  .kpi-label{ font-size:0.8rem; color:var(--muted); font-weight:600; margin-bottom:6px; }
+  .kpi-value{ font-size:1.4rem; font-weight:800; color:var(--navy); }
+  .kpi-icon{ width:40px; height:40px; border-radius:11px; display:flex; align-items:center; justify-content:center; color:#fff; margin-bottom:10px; }
+
+  .panel{ background:#fff; border-radius:16px; border:1px solid var(--border); box-shadow:0 6px 18px rgba(20,42,99,0.05); padding:22px; margin-bottom:26px; height:100%; }
+  .panel-header{ display:flex; align-items:center; justify-content:space-between; margin-bottom:18px; flex-wrap:wrap; gap:10px; }
+  .panel-header h6{ font-weight:800; color:var(--navy); margin:0; font-size:0.98rem; }
+
+  .export-bar{ display:flex; gap:10px; flex-wrap:wrap; margin-bottom:24px; }
+  .export-btn{
+    display:flex; align-items:center; gap:8px; background:#fff; border:1px solid var(--border);
+    color:var(--navy); font-weight:700; font-size:0.85rem; border-radius:10px; padding:10px 18px;
+    transition:all .15s ease; cursor:pointer;
+  }
+  .export-btn i{ color:var(--gold); }
+  .export-btn:hover{ background:var(--navy); color:#fff; border-color:var(--navy); }
+  .export-btn:hover i{ color:var(--gold); }
+
+  .table{ font-size:0.87rem; margin-bottom:0; }
+  .table thead th{ background:var(--bg); color:var(--muted); font-weight:700; font-size:0.74rem; text-transform:uppercase; letter-spacing:0.04em; border-bottom:none; padding:12px 14px; }
+  .table tbody td{ padding:13px 14px; vertical-align:middle; border-color:var(--border); }
+  .table tbody tr:hover{ background:#FAFBFD; }
+
+  .badge-status{ font-size:0.72rem; font-weight:700; padding:5px 11px; border-radius:20px; white-space:nowrap; }
+  .badge-active{ background:#E6F3EC; color:var(--success); }
+  .badge-warning{ background:#FCF1DD; color:var(--warning); }
+
+  .toast-note{
+    position:fixed; bottom:24px; right:24px; background:var(--navy); color:#fff;
+    padding:14px 20px; border-radius:12px; box-shadow:0 10px 30px rgba(0,0,0,0.25);
+    font-size:0.86rem; font-weight:600; z-index:2000; display:none; align-items:center; gap:10px;
+  }
+  .toast-note i{ color:var(--gold); }
+
+  @media print{
+    .sidebar, .topbar, .export-bar, .action-btn{ display:none !important; }
+    .main{ margin-left:0 !important; }
+  }
+  @media (max-width: 991px){
+    .sidebar{ transform:translateX(-100%); }
+    .sidebar.show{ transform:translateX(0); }
+    .main{ margin-left:0; }
+    .menu-toggle{ display:block; }
+  }
+</style>
+</head>
+<body>
+
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-brand">
+    <svg viewBox="0 0 100 120" xmlns="http://www.w3.org/2000/svg">
+      <path d="M50 2 L96 18 V56 C96 88 76 108 50 118 C24 108 4 88 4 56 V18 Z" fill="#1F3C88" stroke="#D9A441" stroke-width="3"/>
+      <text x="50" y="56" text-anchor="middle" font-family="Golos Text, sans-serif" font-weight="800" font-size="26" fill="#FFFFFF">ХНУ</text>
+      <text x="50" y="76" text-anchor="middle" font-family="Golos Text, sans-serif" font-weight="600" font-size="10" fill="#D9A441">1804</text>
+    </svg>
+    <div>
+      <div class="name">Каразінський університет</div>
+      <div class="tag">ФІНАНСОВИЙ ДЕПАРТАМЕНТ</div>
+    </div>
+  </div>
+
+  <nav class="sidebar-nav">
+    <div class="sidebar-section-label">Огляд</div>
+    <a href="dashboard.html"><i class="fa-solid fa-gauge-high"></i>Панель управління</a>
+
+    <div class="sidebar-section-label">Фінанси</div>
+    <a href="projects.html"><i class="fa-solid fa-diagram-project"></i>Проєкти та бюджети</a>
+    <a href="projects.html#expenses"><i class="fa-solid fa-file-invoice-dollar"></i>Видатки</a>
+    <a href="reports.html" class="active"><i class="fa-solid fa-chart-pie"></i>Звіти та аналітика</a>
+
+    <div class="sidebar-section-label">Система</div>
+    <a href="#"><i class="fa-solid fa-building-columns"></i>Факультети</a>
+    <a href="#"><i class="fa-solid fa-gear"></i>Налаштування</a>
+    <a href="index.html"><i class="fa-solid fa-right-from-bracket"></i>Вийти</a>
+  </nav>
+
+  <div class="sidebar-footer"><i class="fa-regular fa-clock me-1"></i> Оновлено: 17.07.2026, 09:14</div>
+</aside>
+
+<div class="main">
+  <div class="topbar">
+    <div class="d-flex align-items-center gap-3">
+      <button class="menu-toggle" onclick="document.getElementById('sidebar').classList.toggle('show')"><i class="fa-solid fa-bars"></i></button>
+      <div>
+        <h5>Звіти та аналітика</h5>
+        <p class="breadcrumb-sub">Головна / Фінансова аналітика 2026 року</p>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <button class="icon-btn"><i class="fa-regular fa-bell"></i><span class="dot"></span></button>
+      <button class="icon-btn"><i class="fa-regular fa-envelope"></i></button>
+      <div class="user-chip">
+        <div class="user-avatar">ОМ</div>
+        <div class="d-none d-md-block">
+          <div class="u-name">Ольга Мельник</div>
+          <div class="u-role">Начальник фін. відділу</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- Export bar -->
+    <div class="export-bar">
+      <button class="export-btn" onclick="showToast('Формування PDF-файлу розпочато')"><i class="fa-solid fa-file-pdf"></i>Експорт у PDF</button>
+      <button class="export-btn" onclick="showToast('Формування Excel-файлу розпочато')"><i class="fa-solid fa-file-excel"></i>Експорт у Excel</button>
+      <button class="export-btn" onclick="window.print()"><i class="fa-solid fa-print"></i>Друк звіту</button>
+    </div>
+
+    <!-- Summary cards -->
+    <div class="row g-3 mb-4">
+      <div class="col-6 col-lg-3">
+        <div class="kpi-card">
+          <div class="kpi-icon" style="background:var(--blue);"><i class="fa-solid fa-sack-dollar"></i></div>
+          <div class="kpi-label">Загальний бюджет</div>
+          <div class="kpi-value">₴18 450 000</div>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3">
+        <div class="kpi-card">
+          <div class="kpi-icon" style="background:var(--warning);"><i class="fa-solid fa-receipt"></i></div>
+          <div class="kpi-label">Використано</div>
+          <div class="kpi-value">₴11 920 000</div>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3">
+        <div class="kpi-card">
+          <div class="kpi-icon" style="background:var(--success);"><i class="fa-solid fa-vault"></i></div>
+          <div class="kpi-label">Залишок коштів</div>
+          <div class="kpi-value">₴6 530 000</div>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3">
+        <div class="kpi-card">
+          <div class="kpi-icon" style="background:var(--gold);"><i class="fa-solid fa-percent"></i></div>
+          <div class="kpi-label">Виконання бюджету</div>
+          <div class="kpi-value">64,6%</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Charts row 1 -->
+    <div class="row g-3 mb-1">
+      <div class="col-lg-7">
+        <div class="panel">
+          <div class="panel-header">
+            <h6><i class="fa-solid fa-chart-column me-2" style="color:var(--gold);"></i>Місячні видатки, 2026 рік</h6>
+          </div>
+          <canvas id="monthlyChart" height="130"></canvas>
+        </div>
+      </div>
+      <div class="col-lg-5">
+        <div class="panel">
+          <div class="panel-header">
+            <h6><i class="fa-solid fa-chart-pie me-2" style="color:var(--gold);"></i>Розподіл бюджету за джерелами</h6>
+          </div>
+          <canvas id="sourceChart" height="180"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- Charts row 2 -->
+    <div class="row g-3 mb-4">
+      <div class="col-12">
+        <div class="panel">
+          <div class="panel-header">
+            <h6><i class="fa-solid fa-building-columns me-2" style="color:var(--gold);"></i>Видатки за факультетами та інститутами</h6>
+          </div>
+          <canvas id="facultyChart" height="90"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- Recent reports table -->
+    <div class="panel">
+      <div class="panel-header">
+        <h6><i class="fa-solid fa-folder-open me-2" style="color:var(--gold);"></i>Останні звіти</h6>
+      </div>
+      <div class="table-responsive">
+        <table class="table">
+          <thead>
+            <tr><th>Назва звіту</th><th>Період</th><th>Дата створення</th><th>Автор</th><th>Статус</th><th></th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="fw-semibold">Квартальний фінансовий звіт</td>
+              <td>II квартал 2026</td>
+              <td>05.07.2026</td>
+              <td>Мельник О.В.</td>
+              <td><span class="badge-status badge-active">Готово</span></td>
+              <td><button class="icon-btn" style="width:32px;height:32px;" onclick="showToast('Звіт відкрито для перегляду')"><i class="fa-regular fa-eye"></i></button></td>
+            </tr>
+            <tr>
+              <td class="fw-semibold">Звіт по видатках факультетів</td>
+              <td>Червень 2026</td>
+              <td>01.07.2026</td>
+              <td>Ткаченко Н.О.</td>
+              <td><span class="badge-status badge-active">Готово</span></td>
+              <td><button class="icon-btn" style="width:32px;height:32px;" onclick="showToast('Звіт відкрито для перегляду')"><i class="fa-regular fa-eye"></i></button></td>
+            </tr>
+            <tr>
+              <td class="fw-semibold">Звіт по грантах та стипендіях</td>
+              <td>I півріччя 2026</td>
+              <td>28.06.2026</td>
+              <td>Бондаренко С.М.</td>
+              <td><span class="badge-status badge-active">Готово</span></td>
+              <td><button class="icon-btn" style="width:32px;height:32px;" onclick="showToast('Звіт відкрито для перегляду')"><i class="fa-regular fa-eye"></i></button></td>
+            </tr>
+            <tr>
+              <td class="fw-semibold">Аналіз виконання бюджету</td>
+              <td>Травень 2026</td>
+              <td>03.06.2026</td>
+              <td>Гончаренко Т.В.</td>
+              <td><span class="badge-status badge-active">Готово</span></td>
+              <td><button class="icon-btn" style="width:32px;height:32px;" onclick="showToast('Звіт відкрито для перегляду')"><i class="fa-regular fa-eye"></i></button></td>
+            </tr>
+            <tr>
+              <td class="fw-semibold">Звіт про закупівлі обладнання</td>
+              <td>II квартал 2026</td>
+              <td>10.07.2026</td>
+              <td>Ковальчук Р.П.</td>
+              <td><span class="badge-status badge-warning">В обробці</span></td>
+              <td><button class="icon-btn" style="width:32px;height:32px;" onclick="showToast('Звіт відкрито для перегляду')"><i class="fa-regular fa-eye"></i></button></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div class="toast-note" id="toastNote"><i class="fa-solid fa-circle-check"></i><span id="toastText"></span></div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+  function showToast(msg){
+    const toast = document.getElementById('toastNote');
+    document.getElementById('toastText').textContent = msg;
+    toast.style.display = 'flex';
+    setTimeout(() => { toast.style.display = 'none'; }, 2600);
+  }
+
+  new Chart(document.getElementById('monthlyChart'), {
+    type: 'bar',
+    data: {
+      labels: ['Січ','Лют','Бер','Кві','Тра','Чер','Лип','Сер','Вер','Жов','Лис','Гру'],
+      datasets: [{
+        label: 'Видатки',
+        data: [1180000,1260000,1310000,1390000,1020000,1470000,1520000,1080000,1180000,1140000,760000,490000],
+        backgroundColor: '#1F3C88',
+        borderRadius: 6,
+        maxBarThickness: 34
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { display: false } },
+      scales: {
+        y: { ticks: { callback: v => '₴' + (v/1000000).toFixed(1) + 'М' }, grid: { color: '#EEF1F6' } },
+        x: { grid: { display: false } }
+      }
+    }
+  });
+
+  new Chart(document.getElementById('sourceChart'), {
+    type: 'doughnut',
+    data: {
+      labels: ['Державний бюджет','Контрактне навчання','Гранти','Благодійні внески','Міжнародні програми'],
+      datasets: [{
+        data: [11992500,2767500,2214000,922500,553500],
+        backgroundColor: ['#1F3C88','#D9A441','#2E7D5B','#C98A1B','#8C6FC7'],
+        borderWidth: 2,
+        borderColor: '#fff'
+      }]
+    },
+    options: {
+      responsive: true,
+      cutout: '60%',
+      plugins: { legend: { position: 'bottom', labels: { boxWidth: 11, font: { size: 11, family: 'Golos Text' } } } }
+    }
+  });
+
+  new Chart(document.getElementById('facultyChart'), {
+    type: 'bar',
+    data: {
+      labels: [
+        'ННІ комп\'ютерних наук та ШІ',
+        'Економічний факультет',
+        'Фізичний факультет',
+        'Історичний факультет',
+        'Факультет математики і інформатики',
+        'Медичний факультет',
+        'Філологічний факультет',
+        'Факультет радіофізики...',
+        'Юридичний факультет'
+      ],
+      datasets: [{
+        label: 'Використано, ₴',
+        data: [3660000,1620000,1495000,1200000,1110000,875000,735000,627000,598000],
+        backgroundColor: '#D9A441',
+        borderRadius: 6,
+        maxBarThickness: 26
+      }]
+    },
+    options: {
+      indexAxis: 'y',
+      responsive: true,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { ticks: { callback: v => '₴' + (v/1000000).toFixed(1) + 'М' }, grid: { color: '#EEF1F6' } },
+        y: { grid: { display: false } }
+      }
+    }
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Проєкти та видатки — Система управління бюджетом університету</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --navy:#142A63; --blue:#1F3C88; --gold:#D9A441; --white:#FFFFFF;
+    --bg:#F5F7FA; --ink:#1B1F2A; --muted:#6B7280;
+    --success:#2E7D5B; --danger:#C0392B; --warning:#C98A1B; --border:#E3E7EF;
+    --sidebar-w:264px;
+  }
+  *{font-family:'Golos Text','Segoe UI',sans-serif;}
+  body{ margin:0; background:var(--bg); color:var(--ink); }
+
+  .sidebar{
+    position:fixed; top:0; left:0; bottom:0; width:var(--sidebar-w);
+    background:linear-gradient(180deg, var(--navy) 0%, #0F1F4A 100%);
+    color:#fff; z-index:1030; display:flex; flex-direction:column; transition:transform .25s ease;
+  }
+  .sidebar-brand{ display:flex; align-items:center; gap:12px; padding:22px 20px; border-bottom:1px solid rgba(255,255,255,0.08); }
+  .sidebar-brand svg{ width:38px; height:44px; flex-shrink:0; }
+  .sidebar-brand .name{ font-size:0.82rem; font-weight:700; line-height:1.25; }
+  .sidebar-brand .tag{ font-size:0.68rem; color:var(--gold); font-weight:600; letter-spacing:0.03em; }
+  .sidebar-nav{ padding:18px 12px; flex:1; overflow-y:auto; }
+  .sidebar-section-label{ font-size:0.68rem; text-transform:uppercase; letter-spacing:0.08em; color:rgba(255,255,255,0.38); font-weight:700; padding:14px 12px 6px; }
+  .sidebar-nav a{ display:flex; align-items:center; gap:12px; color:rgba(255,255,255,0.72); text-decoration:none; padding:11px 14px; border-radius:10px; font-size:0.9rem; font-weight:500; margin-bottom:3px; position:relative; transition:all .15s ease; }
+  .sidebar-nav a i{ width:18px; text-align:center; font-size:0.95rem; }
+  .sidebar-nav a:hover{ background:rgba(255,255,255,0.07); color:#fff; }
+  .sidebar-nav a.active{ background:rgba(217,164,65,0.16); color:#fff; font-weight:700; }
+  .sidebar-nav a.active::before{ content:''; position:absolute; left:-12px; top:8px; bottom:8px; width:4px; background:var(--gold); border-radius:0 4px 4px 0; }
+  .sidebar-footer{ padding:16px 20px; border-top:1px solid rgba(255,255,255,0.08); font-size:0.78rem; color:rgba(255,255,255,0.5); }
+
+  .main{ margin-left:var(--sidebar-w); min-height:100vh; display:flex; flex-direction:column; }
+  .topbar{ background:#fff; border-bottom:1px solid var(--border); padding:14px 28px; display:flex; align-items:center; justify-content:space-between; position:sticky; top:0; z-index:1020; }
+  .topbar h5{ font-weight:800; margin:0; color:var(--navy); font-size:1.1rem; }
+  .topbar .breadcrumb-sub{ font-size:0.78rem; color:var(--muted); margin:0; }
+  .topbar-actions{ display:flex; align-items:center; gap:18px; }
+  .icon-btn{ width:40px; height:40px; border-radius:50%; background:var(--bg); border:none; display:flex; align-items:center; justify-content:center; color:var(--blue); position:relative; cursor:pointer; }
+  .icon-btn .dot{ position:absolute; top:8px; right:9px; width:8px; height:8px; border-radius:50%; background:var(--danger); border:2px solid #fff; }
+  .menu-toggle{ display:none; background:none; border:none; font-size:1.25rem; color:var(--navy); }
+  .user-chip{ display:flex; align-items:center; gap:10px; cursor:pointer; }
+  .user-avatar{ width:38px; height:38px; border-radius:50%; background:var(--blue); color:#fff; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:0.85rem; }
+  .user-chip .u-name{ font-size:0.85rem; font-weight:700; color:var(--ink); }
+  .user-chip .u-role{ font-size:0.72rem; color:var(--muted); }
+
+  .content{ padding:26px 28px 40px; flex:1; }
+
+  .panel{ background:#fff; border-radius:16px; border:1px solid var(--border); box-shadow:0 6px 18px rgba(20,42,99,0.05); padding:22px; margin-bottom:26px; }
+  .panel-header{ display:flex; align-items:center; justify-content:space-between; margin-bottom:18px; flex-wrap:wrap; gap:12px; }
+  .panel-header h6{ font-weight:800; color:var(--navy); margin:0; font-size:1.02rem; }
+  .panel-header .sub{ font-size:0.8rem; color:var(--muted); margin-top:2px; }
+
+  .toolbar{ display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+  .search-box{ position:relative; }
+  .search-box i{ position:absolute; left:14px; top:50%; transform:translateY(-50%); color:var(--muted); font-size:0.85rem; }
+  .search-box input{ padding-left:38px; border-radius:10px; border:1px solid var(--border); min-width:230px; font-size:0.86rem; }
+  .search-box input:focus{ box-shadow:none; border-color:var(--gold); }
+
+  .btn-primary-gold{ background:var(--blue); border:none; color:#fff; font-weight:700; border-radius:10px; padding:9px 18px; font-size:0.86rem; transition:all .15s ease; }
+  .btn-primary-gold:hover{ background:var(--navy); color:#fff; transform:translateY(-1px); }
+
+  .table{ font-size:0.87rem; margin-bottom:0; }
+  .table thead th{ background:var(--bg); color:var(--muted); font-weight:700; font-size:0.74rem; text-transform:uppercase; letter-spacing:0.04em; border-bottom:none; padding:12px 14px; }
+  .table tbody td{ padding:13px 14px; vertical-align:middle; border-color:var(--border); color:var(--ink); }
+  .table tbody tr:hover{ background:#FAFBFD; }
+  .fw-name{ font-weight:700; color:var(--navy); }
+  .fac-sub{ font-size:0.76rem; color:var(--muted); }
+
+  .progress{ height:7px; border-radius:6px; background:var(--bg); width:90px; }
+  .progress-bar{ border-radius:6px; }
+
+  .badge-status{ font-size:0.72rem; font-weight:700; padding:5px 11px; border-radius:20px; white-space:nowrap; }
+  .badge-active{ background:#E6F3EC; color:var(--success); }
+  .badge-warning{ background:#FCF1DD; color:var(--warning); }
+  .badge-done{ background:#E7ECF7; color:var(--blue); }
+
+  .action-btn{ width:32px; height:32px; border-radius:8px; border:none; background:var(--bg); color:var(--blue); display:inline-flex; align-items:center; justify-content:center; margin-right:4px; font-size:0.82rem; cursor:pointer; }
+  .action-btn.danger{ color:var(--danger); }
+  .action-btn:hover{ background:var(--blue); color:#fff; }
+  .action-btn.danger:hover{ background:var(--danger); color:#fff; }
+
+  .modal-content{ border-radius:16px; border:none; }
+  .modal-header{ border-bottom:1px solid var(--border); }
+  .modal-footer{ border-top:1px solid var(--border); }
+  .modal-title{ font-weight:800; color:var(--navy); font-size:1.05rem; }
+  .form-label{ font-weight:600; font-size:0.85rem; color:var(--ink); }
+  .form-control:focus, .form-select:focus{ box-shadow:none; border-color:var(--gold); }
+
+  @media (max-width: 991px){
+    .sidebar{ transform:translateX(-100%); }
+    .sidebar.show{ transform:translateX(0); }
+    .main{ margin-left:0; }
+    .menu-toggle{ display:block; }
+  }
+  @media (max-width: 700px){
+    .table-responsive{ font-size:0.8rem; }
+  }
+</style>
+</head>
+<body>
+
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-brand">
+    <svg viewBox="0 0 100 120" xmlns="http://www.w3.org/2000/svg">
+      <path d="M50 2 L96 18 V56 C96 88 76 108 50 118 C24 108 4 88 4 56 V18 Z" fill="#1F3C88" stroke="#D9A441" stroke-width="3"/>
+      <text x="50" y="56" text-anchor="middle" font-family="Golos Text, sans-serif" font-weight="800" font-size="26" fill="#FFFFFF">ХНУ</text>
+      <text x="50" y="76" text-anchor="middle" font-family="Golos Text, sans-serif" font-weight="600" font-size="10" fill="#D9A441">1804</text>
+    </svg>
+    <div>
+      <div class="name">Каразінський університет</div>
+      <div class="tag">ФІНАНСОВИЙ ДЕПАРТАМЕНТ</div>
+    </div>
+  </div>
+
+  <nav class="sidebar-nav">
+    <div class="sidebar-section-label">Огляд</div>
+    <a href="dashboard.html"><i class="fa-solid fa-gauge-high"></i>Панель управління</a>
+
+    <div class="sidebar-section-label">Фінанси</div>
+    <a href="projects.html" class="active"><i class="fa-solid fa-diagram-project"></i>Проєкти та бюджети</a>
+    <a href="projects.html#expenses"><i class="fa-solid fa-file-invoice-dollar"></i>Видатки</a>
+    <a href="reports.html"><i class="fa-solid fa-chart-pie"></i>Звіти та аналітика</a>
+
+    <div class="sidebar-section-label">Система</div>
+    <a href="#"><i class="fa-solid fa-building-columns"></i>Факультети</a>
+    <a href="#"><i class="fa-solid fa-gear"></i>Налаштування</a>
+    <a href="index.html"><i class="fa-solid fa-right-from-bracket"></i>Вийти</a>
+  </nav>
+
+  <div class="sidebar-footer"><i class="fa-regular fa-clock me-1"></i> Оновлено: 17.07.2026, 09:14</div>
+</aside>
+
+<div class="main">
+  <div class="topbar">
+    <div class="d-flex align-items-center gap-3">
+      <button class="menu-toggle" onclick="document.getElementById('sidebar').classList.toggle('show')"><i class="fa-solid fa-bars"></i></button>
+      <div>
+        <h5>Проєкти, бюджети та видатки</h5>
+        <p class="breadcrumb-sub">Головна / Проєкти та видатки</p>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <button class="icon-btn"><i class="fa-regular fa-bell"></i><span class="dot"></span></button>
+      <button class="icon-btn"><i class="fa-regular fa-envelope"></i></button>
+      <div class="user-chip">
+        <div class="user-avatar">ОМ</div>
+        <div class="d-none d-md-block">
+          <div class="u-name">Ольга Мельник</div>
+          <div class="u-role">Начальник фін. відділу</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- PROJECTS -->
+    <div class="panel" id="projects">
+      <div class="panel-header">
+        <div>
+          <h6><i class="fa-solid fa-diagram-project me-2" style="color:var(--gold);"></i>Проєкти та бюджети</h6>
+          <div class="sub">Загалом 10 проєктів · бюджет ₴18 450 000</div>
+        </div>
+        <div class="toolbar">
+          <div class="search-box"><i class="fa-solid fa-magnifying-glass"></i>
+            <input type="text" id="projectSearch" class="form-control" placeholder="Пошук проєкту або факультету..." onkeyup="filterTable('projectSearch','projectsTable')">
+          </div>
+          <button class="btn-primary-gold" data-bs-toggle="modal" data-bs-target="#projectModal" onclick="openProjectModal()"><i class="fa-solid fa-plus me-1"></i>Додати проєкт</button>
+        </div>
+      </div>
+
+      <div class="table-responsive">
+        <table class="table" id="projectsTable">
+          <thead>
+            <tr>
+              <th>Назва</th><th>Факультет</th><th>Керівник</th><th>Бюджет</th><th>Використано</th><th>Залишок</th><th>Статус</th><th></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr data-budget="1850000" data-used="1110000" data-manager="Ковальчук Р.П." data-faculty="Факультет математики і інформатики" data-status="Активний">
+              <td class="fw-name">Модернізація комп'ютерних лабораторій</td>
+              <td>Факультет математики і інформатики</td>
+              <td>Ковальчук Р.П.</td>
+              <td>₴1 850 000</td>
+              <td>₴1 110 000</td>
+              <td>₴740 000</td>
+              <td><div class="d-flex align-items-center gap-2"><span class="badge-status badge-active">Активний</span></div><div class="progress mt-2"><div class="progress-bar" style="width:60%; background:var(--blue);"></div></div></td>
+              <td><button class="action-btn" onclick="editRow(this,'project')"><i class="fa-solid fa-pen"></i></button><button class="action-btn danger" onclick="deleteRow(this)"><i class="fa-solid fa-trash"></i></button></td>
+            </tr>
+            <tr data-budget="2400000" data-used="1320000" data-manager="Бондаренко С.М." data-faculty="Навчально-науковий інститут комп'ютерних наук та штучного інтелекту" data-status="Активний">
+              <td class="fw-name">Закупівля серверного обладнання</td>
+              <td>ННІ комп'ютерних наук та ШІ</td>
+              <td>Бондаренко С.М.</td>
+              <td>₴2 400 000</td>
+              <td>₴1 320 000</td>
+              <td>₴1 080 000</td>
+              <td><span class="badge-status badge-active">Активний</span><div class="progress mt-2"><div class="progress-bar" style="width:55%; background:var(--blue);"></div></div></td>
+              <td><button class="action-btn" onclick="editRow(this,'project')"><i class="fa-solid fa-pen"></i></button><button class="action-btn danger" onclick="deleteRow(this)"><i class="fa-solid fa-trash"></i></button></td>
+            </tr>
+            <tr data-budget="980000" data-used="735000" data-manager="Ткаченко Н.О." data-faculty="Філологічний факультет" data-status="Активний">
+              <td class="fw-name">Розвиток цифрової бібліотеки</td>
+              <td>Філологічний факультет</td>
+              <td>Ткаченко Н.О.</td>
+              <td>₴980 000</td>
+              <td>₴735 000</td>
+              <td>₴245 000</td>
+              <td><span class="badge-status badge-active">Активний</span><div class="progress mt-2"><div class="progress-bar" style="width:75%; background:var(--blue);"></div></div></td>
+              <td><button class="action-btn" onclick="editRow(this,'project')"><i class="fa-solid fa-pen"></i></button><button class="action-btn danger" onclick="deleteRow(this)"><i class="fa-solid fa-trash"></i></button></td>
+            </tr>
+            <tr data-budget="620000" data-used="598000" data-manager="Мельник І.В." data-faculty="Юридичний факультет" data-status="Під ризиком">
+              <td class="fw-name">Закупівля ліцензійного програмного забезпечення</td>
+              <td>Юридичний факультет</td>
+              <td>Мельник І.В.</td>
+              <td>₴620 000</td>
+              <td>₴598 000</td>
+              <td>₴22 000</td>
+              <td><span class="badge-status badge-warning">Під ризиком</span><div class="progress mt-2"><div class="progress-bar" style="width:96%; background:var(--warning);"></div></div></td>
+              <td><button class="action-btn" onclick="editRow(this,'project')"><i class="fa-solid fa-pen"></i></button><button class="action-btn danger" onclick="deleteRow(this)"><i class="fa-solid fa-trash"></i></button></td>
+            </tr>
+            <tr data-budget="3100000" data-used="1495000" data-manager="Шевченко О.А." data-faculty="Фізичний факультет" data-status="Активний">
+              <td class="fw-name">Енергоефективність навчальних корпусів</td>
+              <td>Фізичний факультет</td>
+              <td>Шевченко О.А.</td>
+              <td>₴3 100 000</td>
+              <td>₴1 495 000</td>
+              <td>₴1 605 000</td>
+              <td><span class="badge-status badge-active">Активний</span><div class="progress mt-2"><div class="progress-bar" style="width:48%; background:var(--blue);"></div></div></td>
+              <td><button class="action-btn" onclick="editRow(this,'project')"><i class="fa-solid fa-pen"></i></button><button class="action-btn danger" onclick="deleteRow(this)"><i class="fa-solid fa-trash"></i></button></td>
+            </tr>
+            <tr data-budget="1750000" data-used="875000" data-manager="Гончаренко Т.В." data-faculty="Медичний факультет" data-status="Активний">
+              <td class="fw-name">Наукові гранти</td>
+              <td>Медичний факультет</td>
+              <td>Гончаренко Т.В.</td>
+              <td>₴1 750 000</td>
+              <td>₴875 000</td>
+              <td>₴875 000</td>
+              <td><span class="badge-status badge-active">Активний</span><div class="progress mt-2"><div class="progress-bar" style="width:50%; background:var(--blue);"></div></div></td>
+              <td><button class="action-btn" onclick="editRow(this,'project')"><i class="fa-solid fa-pen"></i></button><button class="action-btn danger" onclick="deleteRow(this)"><i class="fa-solid fa-trash"></i></button></td>
+            </tr>
+            <tr data-budget="2600000" data-used="2340000" data-manager="Кравченко Д.С." data-faculty="Навчально-науковий інститут комп'ютерних наук та штучного інтелекту" data-status="Під ризиком">
+              <td class="fw-name">Оснащення лабораторій штучного інтелекту</td>
+              <td>ННІ комп'ютерних наук та ШІ</td>
+              <td>Кравченко Д.С.</td>
+              <td>₴2 600 000</td>
+              <td>₴2 340 000</td>
+              <td>₴260 000</td>
+              <td><span class="badge-status badge-warning">Під ризиком</span><div class="progress mt-2"><div class="progress-bar" style="width:90%; background:var(--warning);"></div></div></td>
+              <td><button class="action-btn" onclick="editRow(this,'project')"><i class="fa-solid fa-pen"></i></button><button class="action-btn danger" onclick="deleteRow(this)"><i class="fa-solid fa-trash"></i></button></td>
+            </tr>
+            <tr data-budget="1200000" data-used="1200000" data-manager="Савченко В.М." data-faculty="Історичний факультет" data-status="Завершено">
+              <td class="fw-name">Ремонт навчальних аудиторій</td>
+              <td>Історичний факультет</td>
+              <td>Савченко В.М.</td>
+              <td>₴1 200 000</td>
+              <td>₴1 200 000</td>
+              <td>₴0</td>
+              <td><span class="badge-status badge-done">Завершено</span><div class="progress mt-2"><div class="progress-bar" style="width:100%; background:var(--success);"></div></div></td>
+              <td><button class="action-btn" onclick="editRow(this,'project')"><i class="fa-solid fa-pen"></i></button><button class="action-btn danger" onclick="deleteRow(this)"><i class="fa-solid fa-trash"></i></button></td>
+            </tr>
+            <tr data-budget="950000" data-used="627000" data-manager="Литвиненко А.П." data-faculty="Факультет радіофізики, біомедичної електроніки та комп'ютерних систем" data-status="Активний">
+              <td class="fw-name">Оновлення мережевого обладнання</td>
+              <td>Факультет радіофізики, біомедичної електроніки та комп'ютерних систем</td>
+              <td>Литвиненко А.П.</td>
+              <td>₴950 000</td>
+              <td>₴627 000</td>
+              <td>₴323 000</td>
+              <td><span class="badge-status badge-active">Активний</span><div class="progress mt-2"><div class="progress-bar" style="width:66%; background:var(--blue);"></div></div></td>
+              <td><button class="action-btn" onclick="editRow(this,'project')"><i class="fa-solid fa-pen"></i></button><button class="action-btn danger" onclick="deleteRow(this)"><i class="fa-solid fa-trash"></i></button></td>
+            </tr>
+            <tr data-budget="3000000" data-used="1620000" data-manager="Романенко К.І." data-faculty="Економічний факультет" data-status="Активний">
+              <td class="fw-name">Стипендіальний фонд</td>
+              <td>Економічний факультет</td>
+              <td>Романенко К.І.</td>
+              <td>₴3 000 000</td>
+              <td>₴1 620 000</td>
+              <td>₴1 380 000</td>
+              <td><span class="badge-status badge-active">Активний</span><div class="progress mt-2"><div class="progress-bar" style="width:54%; background:var(--blue);"></div></div></td>
+              <td><button class="action-btn" onclick="editRow(this,'project')"><i class="fa-solid fa-pen"></i></button><button class="action-btn danger" onclick="deleteRow(this)"><i class="fa-solid fa-trash"></i></button></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- EXPENSES -->
+    <div class="panel" id="expenses">
+      <div class="panel-header">
+        <div>
+          <h6><i class="fa-solid fa-file-invoice-dollar me-2" style="color:var(--gold);"></i>Видатки</h6>
+          <div class="sub">Останні операції по всіх проєктах</div>
+        </div>
+        <div class="toolbar">
+          <div class="search-box"><i class="fa-solid fa-magnifying-glass"></i>
+            <input type="text" id="expenseSearch" class="form-control" placeholder="Пошук видатку..." onkeyup="filterTable('expenseSearch','expensesTable')">
+          </div>
+          <button class="btn-primary-gold" data-bs-toggle="modal" data-bs-target="#expenseModal" onclick="openExpenseModal()"><i class="fa-solid fa-plus me-1"></i>Додати видаток</button>
+        </div>
+      </div>
+
+      <div class="table-responsive">
+        <table class="table" id="expensesTable">
+          <thead>
+            <tr><th>Дата</th><th>Категорія</th><th>Проєкт</th><th>Сума</th><th>Опис</th><th></th></tr>
+          </thead>
+          <tbody>
+            <tr data-date="2026-07-15" data-category="Обладнання" data-project="Модернізація комп'ютерних лабораторій" data-amount="412000" data-desc="Закупівля 40 комп'ютерів для лабораторії №204">
+              <td>15.07.2026</td><td>Обладнання</td><td>Модернізація комп'ютерних лабораторій</td><td>₴412 000</td><td>Закупівля 40 комп'ютерів для лабораторії №204</td>
+              <td><button class="action-btn" onclick="editRow(this,'expense')"><i class="fa-solid fa-pen"></i></button><button class="action-btn danger" onclick="deleteRow(this)"><i class="fa-solid fa-trash"></i></button></td>
+            </tr>
+            <tr data-date="2026-07-12" data-category="Комунальні послуги" data-project="Енергоефективність навчальних корпусів" data-amount="186500" data-desc="Оплата електроенергії за червень">
+              <td>12.07.2026</td><td>Комунальні послуги</td><td>Енергоефективність навчальних корпусів</td><td>₴186 500</td><td>Оплата електроенергії за червень</td>
+              <td><button class="action-btn" onclick="editRow(this,'expense')"><i class="fa-solid fa-pen"></i></button><button class="action-btn danger" onclick="deleteRow(this)"><i class="fa-solid fa-trash"></i></button></td>
+            </tr>
+            <tr data-date="2026-07-10" data-category="Стипендії" data-project="Стипендіальний фонд" data-amount="980000" data-desc="Виплата академічних стипендій за липень">
+              <td>10.07.2026</td><td>Стипендії</td><td>Стипендіальний фонд</td><td>₴980 000</td><td>Виплата академічних стипендій за липень</td>
+              <td><button class="action-btn" onclick="editRow(this,'expense')"><i class="fa-solid fa-pen"></i></button><button class="action-btn danger" onclick="deleteRow(this)"><i class="fa-solid fa-trash"></i></button></td>
+            </tr>
+            <tr data-date="2026-07-08" data-category="IT-інфраструктура" data-project="Закупівля серверного обладнання" data-amount="525000" data-desc="Постачання серверів Dell PowerEdge">
+              <td>08.07.2026</td><td>IT-інфраструктура</td><td>Закупівля серверного обладнання</td><td>₴525 000</td><td>Постачання серверів Dell PowerEdge</td>
+              <td><button class="action-btn" onclick="editRow(this,'expense')"><i class="fa-solid fa-pen"></i></button><button class="action-btn danger" onclick="deleteRow(this)"><i class="fa-solid fa-trash"></i></button></td>
+            </tr>
+            <tr data-date="2026-07-05" data-category="Наукові дослідження" data-project="Наукові гранти" data-amount="310000" data-desc="Фінансування гранту з біомедичної інженерії">
+              <td>05.07.2026</td><td>Наукові дослідження</td><td>Наукові гранти</td><td>₴310 000</td><td>Фінансування гранту з біомедичної інженерії</td>
+              <td><button class="action-btn" onclick="editRow(this,'expense')"><i class="fa-solid fa-pen"></i></button><button class="action-btn danger" onclick="deleteRow(this)"><i class="fa-solid fa-trash"></i></button></td>
+            </tr>
+            <tr data-date="2026-07-02" data-category="Програмне забезпечення" data-project="Закупівля ліцензійного програмного забезпечення" data-amount="145000" data-desc="Ліцензії Microsoft Office 365 Education">
+              <td>02.07.2026</td><td>Програмне забезпечення</td><td>Закупівля ліцензійного програмного забезпечення</td><td>₴145 000</td><td>Ліцензії Microsoft Office 365 Education</td>
+              <td><button class="action-btn" onclick="editRow(this,'expense')"><i class="fa-solid fa-pen"></i></button><button class="action-btn danger" onclick="deleteRow(this)"><i class="fa-solid fa-trash"></i></button></td>
+            </tr>
+            <tr data-date="2026-06-28" data-category="Ремонт" data-project="Ремонт навчальних аудиторій" data-amount="98000" data-desc="Ремонт аудиторій історичного факультету, корпус 4">
+              <td>28.06.2026</td><td>Ремонт</td><td>Ремонт навчальних аудиторій</td><td>₴98 000</td><td>Ремонт аудиторій історичного факультету, корпус 4</td>
+              <td><button class="action-btn" onclick="editRow(this,'expense')"><i class="fa-solid fa-pen"></i></button><button class="action-btn danger" onclick="deleteRow(this)"><i class="fa-solid fa-trash"></i></button></td>
+            </tr>
+            <tr data-date="2026-06-24" data-category="Гранти" data-project="Наукові гранти" data-amount="220000" data-desc="Грант міжнародної програми Erasmus+">
+              <td>24.06.2026</td><td>Гранти</td><td>Наукові гранти</td><td>₴220 000</td><td>Грант міжнародної програми Erasmus+</td>
+              <td><button class="action-btn" onclick="editRow(this,'expense')"><i class="fa-solid fa-pen"></i></button><button class="action-btn danger" onclick="deleteRow(this)"><i class="fa-solid fa-trash"></i></button></td>
+            </tr>
+            <tr data-date="2026-06-20" data-category="Канцелярія" data-project="Розвиток цифрової бібліотеки" data-amount="36400" data-desc="Витратні матеріали для читального залу">
+              <td>20.06.2026</td><td>Канцелярія</td><td>Розвиток цифрової бібліотеки</td><td>₴36 400</td><td>Витратні матеріали для читального залу</td>
+              <td><button class="action-btn" onclick="editRow(this,'expense')"><i class="fa-solid fa-pen"></i></button><button class="action-btn danger" onclick="deleteRow(this)"><i class="fa-solid fa-trash"></i></button></td>
+            </tr>
+            <tr data-date="2026-06-15" data-category="Заробітна плата" data-project="Оснащення лабораторій штучного інтелекту" data-amount="410000" data-desc="Оплата праці технічних спеціалістів проєкту">
+              <td>15.06.2026</td><td>Заробітна плата</td><td>Оснащення лабораторій штучного інтелекту</td><td>₴410 000</td><td>Оплата праці технічних спеціалістів проєкту</td>
+              <td><button class="action-btn" onclick="editRow(this,'expense')"><i class="fa-solid fa-pen"></i></button><button class="action-btn danger" onclick="deleteRow(this)"><i class="fa-solid fa-trash"></i></button></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- PROJECT MODAL -->
+<div class="modal fade" id="projectModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="projectModalTitle">Додати проєкт</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <form id="projectForm">
+          <div class="row g-3">
+            <div class="col-12">
+              <label class="form-label">Назва проєкту</label>
+              <input type="text" class="form-control" id="pf-name" placeholder="Наприклад: Модернізація навчальних лабораторій">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Факультет / інститут</label>
+              <select class="form-select" id="pf-faculty">
+                <option>Біологічний факультет</option>
+                <option>Факультет радіофізики, біомедичної електроніки та комп'ютерних систем</option>
+                <option>Факультет геології, географії, рекреації і туризму</option>
+                <option>Фізичний факультет</option>
+                <option>Економічний факультет</option>
+                <option>Філологічний факультет</option>
+                <option>Факультет іноземних мов</option>
+                <option>Юридичний факультет</option>
+                <option>Історичний факультет</option>
+                <option>Медичний факультет</option>
+                <option>II Медичний факультет</option>
+                <option>Факультет психології</option>
+                <option>Факультет математики і інформатики</option>
+                <option>Навчально-науковий інститут комп'ютерних наук та штучного інтелекту</option>
+                <option>Навчально-науковий інститут екології, зеленої енергетики та сталого розвитку</option>
+                <option>Навчально-науковий інститут Каразінська школа бізнесу</option>
+                <option>Навчально-науковий інститут Каразінський банківський інститут</option>
+                <option>Навчально-науковий інститут міжнародної освіти</option>
+                <option>Навчально-науковий інститут міжнародних відносин та туристичного бізнесу</option>
+                <option>Навчально-науковий інститут фізико-технічний факультет</option>
+                <option>Навчально-науковий інститут хімії</option>
+                <option>Навчально-науковий інститут соціології</option>
+                <option>Навчально-науковий інститут філософії, культурології та політології</option>
+                <option>Навчально-науковий інститут Академія вчительства</option>
+                <option>Навчально-науковий інститут державного управління</option>
+                <option>Бахмутський навчально-науковий професійно-педагогічний інститут</option>
+                <option>Інститут безперервної освіти</option>
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Керівник проєкту</label>
+              <input type="text" class="form-control" id="pf-manager" placeholder="Прізвище І.П.">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Бюджет, ₴</label>
+              <input type="number" class="form-control" id="pf-budget" placeholder="0">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Використано, ₴</label>
+              <input type="number" class="form-control" id="pf-used" placeholder="0">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Статус</label>
+              <select class="form-select" id="pf-status">
+                <option>Активний</option>
+                <option>Під ризиком</option>
+                <option>Завершено</option>
+              </select>
+            </div>
+            <div class="col-12">
+              <label class="form-label">Джерело фінансування</label>
+              <select class="form-select" id="pf-source">
+                <option>Державний бюджет</option>
+                <option>Контрактне навчання</option>
+                <option>Гранти</option>
+                <option>Благодійні внески</option>
+                <option>Міжнародні програми</option>
+              </select>
+            </div>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-light" data-bs-dismiss="modal">Скасувати</button>
+        <button type="button" class="btn-primary-gold" onclick="saveProject()">Зберегти проєкт</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- EXPENSE MODAL -->
+<div class="modal fade" id="expenseModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="expenseModalTitle">Додати видаток</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <form id="expenseForm">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label">Дата</label>
+              <input type="date" class="form-control" id="ef-date" value="2026-07-17">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Категорія</label>
+              <select class="form-select" id="ef-category">
+                <option>Обладнання</option>
+                <option>Програмне забезпечення</option>
+                <option>Заробітна плата</option>
+                <option>Комунальні послуги</option>
+                <option>Стипендії</option>
+                <option>Канцелярія</option>
+                <option>Ремонт</option>
+                <option>Наукові дослідження</option>
+                <option>IT-інфраструктура</option>
+                <option>Гранти</option>
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Проєкт</label>
+              <select class="form-select" id="ef-project">
+                <option>Модернізація комп'ютерних лабораторій</option>
+                <option>Закупівля серверного обладнання</option>
+                <option>Розвиток цифрової бібліотеки</option>
+                <option>Закупівля ліцензійного програмного забезпечення</option>
+                <option>Енергоефективність навчальних корпусів</option>
+                <option>Наукові гранти</option>
+                <option>Оснащення лабораторій штучного інтелекту</option>
+                <option>Ремонт навчальних аудиторій</option>
+                <option>Оновлення мережевого обладнання</option>
+                <option>Стипендіальний фонд</option>
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Сума, ₴</label>
+              <input type="number" class="form-control" id="ef-amount" placeholder="0">
+            </div>
+            <div class="col-12">
+              <label class="form-label">Опис</label>
+              <textarea class="form-control" id="ef-desc" rows="2" placeholder="Короткий опис видатку"></textarea>
+            </div>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-light" data-bs-dismiss="modal">Скасувати</button>
+        <button type="button" class="btn-primary-gold" onclick="saveExpense()">Зберегти видаток</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- DELETE CONFIRM MODAL -->
+<div class="modal fade" id="deleteModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Підтвердження видалення</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <p class="mb-0" style="color:var(--muted);">Ви впевнені, що хочете видалити цей запис? Цю дію неможливо скасувати.</p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-light" data-bs-dismiss="modal">Скасувати</button>
+        <button type="button" class="btn" style="background:var(--danger); color:#fff; border-radius:10px; font-weight:700;" onclick="confirmDelete()">Видалити</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+  // ----- Search filter -----
+  function filterTable(inputId, tableId){
+    const query = document.getElementById(inputId).value.toLowerCase();
+    const rows = document.querySelectorAll('#' + tableId + ' tbody tr');
+    rows.forEach(row => {
+      row.style.display = row.textContent.toLowerCase().includes(query) ? '' : 'none';
+    });
+  }
+
+  // ----- Project modal -----
+  let editingProjectRow = null;
+  function openProjectModal(){
+    editingProjectRow = null;
+    document.getElementById('projectModalTitle').textContent = 'Додати проєкт';
+    document.getElementById('projectForm').reset();
+  }
+  function saveProject(){
+    const name = document.getElementById('pf-name').value || 'Новий проєкт';
+    const faculty = document.getElementById('pf-faculty').value;
+    const manager = document.getElementById('pf-manager').value || '—';
+    const budget = parseFloat(document.getElementById('pf-budget').value) || 0;
+    const used = parseFloat(document.getElementById('pf-used').value) || 0;
+    const status = document.getElementById('pf-status').value;
+    const remaining = budget - used;
+    const pct = budget > 0 ? Math.min(100, Math.round((used/budget)*100)) : 0;
+
+    let badgeClass = 'badge-active', barColor = 'var(--blue)';
+    if(status === 'Під ризиком'){ badgeClass = 'badge-warning'; barColor = 'var(--warning)'; }
+    if(status === 'Завершено'){ badgeClass = 'badge-done'; barColor = 'var(--success)'; }
+
+    const rowHTML = `
+      <td class="fw-name">${name}</td>
+      <td>${faculty}</td>
+      <td>${manager}</td>
+      <td>₴${budget.toLocaleString('uk-UA')}</td>
+      <td>₴${used.toLocaleString('uk-UA')}</td>
+      <td>₴${remaining.toLocaleString('uk-UA')}</td>
+      <td><span class="badge-status ${badgeClass}">${status}</span><div class="progress mt-2"><div class="progress-bar" style="width:${pct}%; background:${barColor};"></div></div></td>
+      <td><button class="action-btn" onclick="editRow(this,'project')"><i class="fa-solid fa-pen"></i></button><button class="action-btn danger" onclick="deleteRow(this)"><i class="fa-solid fa-trash"></i></button></td>
+    `;
+
+    if(editingProjectRow){
+      editingProjectRow.innerHTML = rowHTML;
+    } else {
+      const tbody = document.querySelector('#projectsTable tbody');
+      const tr = document.createElement('tr');
+      tr.innerHTML = rowHTML;
+      tbody.appendChild(tr);
+    }
+    bootstrap.Modal.getInstance(document.getElementById('projectModal')).hide();
+  }
+
+  // ----- Expense modal -----
+  let editingExpenseRow = null;
+  function openExpenseModal(){
+    editingExpenseRow = null;
+    document.getElementById('expenseModalTitle').textContent = 'Додати видаток';
+    document.getElementById('expenseForm').reset();
+    document.getElementById('ef-date').value = '2026-07-17';
+  }
+  function saveExpense(){
+    const dateVal = document.getElementById('ef-date').value;
+    const category = document.getElementById('ef-category').value;
+    const project = document.getElementById('ef-project').value;
+    const amount = parseFloat(document.getElementById('ef-amount').value) || 0;
+    const desc = document.getElementById('ef-desc').value || '—';
+
+    let displayDate = dateVal;
+    if(dateVal){
+      const parts = dateVal.split('-');
+      displayDate = parts[2] + '.' + parts[1] + '.' + parts[0];
+    }
+
+    const rowHTML = `
+      <td>${displayDate}</td>
+      <td>${category}</td>
+      <td>${project}</td>
+      <td>₴${amount.toLocaleString('uk-UA')}</td>
+      <td>${desc}</td>
+      <td><button class="action-btn" onclick="editRow(this,'expense')"><i class="fa-solid fa-pen"></i></button><button class="action-btn danger" onclick="deleteRow(this)"><i class="fa-solid fa-trash"></i></button></td>
+    `;
+
+    if(editingExpenseRow){
+      editingExpenseRow.innerHTML = rowHTML;
+    } else {
+      const tbody = document.querySelector('#expensesTable tbody');
+      const tr = document.createElement('tr');
+      tr.innerHTML = rowHTML;
+      tbody.prepend(tr);
+    }
+    bootstrap.Modal.getInstance(document.getElementById('expenseModal')).hide();
+  }
+
+  // ----- Edit -----
+  function editRow(btn, type){
+    const row = btn.closest('tr');
+    if(type === 'project'){
+      editingProjectRow = row;
+      document.getElementById('projectModalTitle').textContent = 'Редагувати проєкт';
+      document.getElementById('pf-name').value = row.children[0].textContent.trim();
+      document.getElementById('pf-faculty').value = row.children[1].textContent.trim();
+      document.getElementById('pf-manager').value = row.children[2].textContent.trim();
+      document.getElementById('pf-budget').value = row.children[3].textContent.replace(/[^\d]/g,'');
+      document.getElementById('pf-used').value = row.children[4].textContent.replace(/[^\d]/g,'');
+      const statusText = row.children[6].querySelector('.badge-status').textContent.trim();
+      document.getElementById('pf-status').value = statusText;
+      new bootstrap.Modal(document.getElementById('projectModal')).show();
+    } else {
+      editingExpenseRow = row;
+      document.getElementById('expenseModalTitle').textContent = 'Редагувати видаток';
+      const dParts = row.children[0].textContent.trim().split('.');
+      document.getElementById('ef-date').value = dParts[2] + '-' + dParts[1] + '-' + dParts[0];
+      document.getElementById('ef-category').value = row.children[1].textContent.trim();
+      document.getElementById('ef-project').value = row.children[2].textContent.trim();
+      document.getElementById('ef-amount').value = row.children[3].textContent.replace(/[^\d]/g,'');
+      document.getElementById('ef-desc').value = row.children[4].textContent.trim();
+      new bootstrap.Modal(document.getElementById('expenseModal')).show();
+    }
+  }
+
+  // ----- Delete -----
+  let rowToDelete = null;
+  function deleteRow(btn){
+    rowToDelete = btn.closest('tr');
+    new bootstrap.Modal(document.getElementById('deleteModal')).show();
+  }
+  function confirmDelete(){
+    if(rowToDelete){ rowToDelete.remove(); rowToDelete = null; }
+    bootstrap.Modal.getInstance(document.getElementById('deleteModal')).hide();
+  }
+</script>
+</body>
+</html>
